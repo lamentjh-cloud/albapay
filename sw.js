@@ -1,3 +1,5 @@
-const C='albapay-v1';
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png'])).then(()=>self.skipWaiting())));
-self.addEventListener('fetch',e=>{if(e.request.method!='GET')return;e.respondWith(fetch(e.request).then(r=>{const x=r.clone();caches.open(C).then(c=>c.put(e.request,x));return r}).catch(()=>caches.match(e.request)))});
+'use strict';
+const BASE=new URL('./',self.registration.scope),NAME='albapay-sky:'+BASE.href+':2.0.0',FILES=['index.html','manifest.json','icon-192.png','icon-512.png'].map(x=>new URL(x,BASE).href),INDEX=FILES[0];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(NAME);await c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('albapay-sky:'+BASE.href+':')&&k!==NAME)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==BASE.origin||!u.pathname.startsWith(BASE.pathname))return;if(r.mode==='navigate')e.respondWith((async()=>{try{const res=await fetch(r);if(res.ok)return res;return await caches.match(INDEX)||res}catch{return await caches.match(INDEX)||Response.error()}})());else if(FILES.includes(u.href))e.respondWith((async()=>{return await caches.match(r)||fetch(r)})())});
